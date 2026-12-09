@@ -10,11 +10,11 @@ A client who runs `codex plugin marketplace add Sortedos/sorted-plugin-public` o
 
 ### Install one fixed version
 
-**Status on 21 October 2026: releases exist (v1.3.6 up to v1.3.12); the newest is marked Latest.** Install a release instead of the main branch. A release is a tag named `v<version>` (for example `v1.3.12`), listed at https://github.com/Sortedos/sorted-plugin-public/releases. A release tag is meant to be cut from a commit that passed the checks and never moved afterwards. One exception to read: `v1.3.11` was cut one commit early (its manifest files still say 1.3.10); because tags are never moved it stays as it is, and `v1.3.12` or later is the one to use.
+**Status on 9 December 2026: releases exist (v1.3.6 up to v1.3.26); the newest is marked Latest.** Install a release instead of the main branch. A release is a tag named `v<version>` (for example `v1.3.26`), listed at https://github.com/Sortedos/sorted-plugin-public/releases. A release tag is meant to be cut from a commit that passed the checks and never moved afterwards. One exception to read: `v1.3.11` was cut one commit early (its manifest files still say 1.3.10); because tags are never moved it stays as it is, and `v1.3.12` or later is the one to use.
 
 ```
-codex plugin marketplace add Sortedos/sorted-plugin-public --ref v1.3.12
-claude plugin marketplace add Sortedos/sorted-plugin-public#v1.3.12
+codex plugin marketplace add Sortedos/sorted-plugin-public --ref v1.3.26
+claude plugin marketplace add Sortedos/sorted-plugin-public#v1.3.26
 ```
 
 (`--ref` is listed by `codex plugin marketplace add --help`; the `#` form is what Claude Code's own marketplace page documents. Both were run with a branch name on 15 October 2026; see the README for what was and was not tested.) To update, install the newer release the same way.
@@ -27,7 +27,7 @@ claude plugin marketplace add Sortedos/sorted-plugin-public#v1.3.12
 
 ## How the main branch is meant to be protected
 
-**Status on 15 October 2026: none of the six settings below is switched on yet.** They are settings on GitHub, not files, so this repository cannot enforce them by itself; the maintainers are turning them on, and this line is updated when they are. The settings that matter, in order:
+**Status on 9 December 2026 (checked through the GitHub API): none of the six settings below is switched on yet; main has no branch protection and no ruleset.** They are settings on GitHub, not files, so this repository cannot enforce them by itself; the maintainers are turning them on, and this line is updated when they are. The settings that matter, in order:
 
 1. **Nobody pushes straight to main.** A change goes in through a pull request that a second person has approved (code owners: `.github/CODEOWNERS`), force-pushing and deleting main are blocked, and the administrator is not exempt.
 2. **The checks must pass first.** The `checks` job (`.github/workflows/check.yml`) runs `scripts/check_all.py`: the skill lint, the Codex-copy comparison, the connection check above and the plugin validation.

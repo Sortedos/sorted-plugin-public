@@ -62,14 +62,14 @@ Each skill is one instruction file. The plugins install all of them; in an assis
 
 **Releases exist** (checked 5 November 2026: v1.3.6 up to v1.3.19; later versions are on the main branch until the next release is cut). Each one is listed with its notes at https://github.com/Sortedos/sorted-plugin-public/releases, and the newest is marked Latest: that is the one to install. The commands in the install sections that follow install whatever the main branch of this repository holds at that moment; the commands below pin one release instead.
 
-A tagged release is a fixed version: it does not change after it is published, so it is the safer choice for a company. A release is named `v<version>`, for example `v1.3.12`. Use the version number marked Latest on the releases page. One exception to read: `v1.3.11` was cut one commit early (its manifest files still say 1.3.10) and, because tags are never moved, it stays as it is; use `v1.3.12` or later.
+A tagged release is a fixed version: it does not change after it is published, so it is the safer choice for a company. A release is named `v<version>`, for example `v1.3.26`. Use the version number marked Latest on the releases page. One exception to read: `v1.3.11` was cut one commit early (its manifest files still say 1.3.10) and, because tags are never moved, it stays as it is; use `v1.3.12` or later.
 
 | You use | Replace the first command with |
 |---|---|
-| Claude Code (terminal) | `claude plugin marketplace add Sortedos/sorted-plugin-public#v1.3.12` |
-| Codex | `codex plugin marketplace add Sortedos/sorted-plugin-public --ref v1.3.12` |
+| Claude Code (terminal) | `claude plugin marketplace add Sortedos/sorted-plugin-public#v1.3.26` |
+| Codex | `codex plugin marketplace add Sortedos/sorted-plugin-public --ref v1.3.26` |
 
-Then run the second command of your section as written. In Claude on the web or the desktop app, type `Sortedos/sorted-plugin-public#v1.3.12` where Route A asks for the repository (not tested). To move to a newer version later, repeat with the newer number.
+Then run the second command of your section as written. In Claude on the web or the desktop app, type `Sortedos/sorted-plugin-public#v1.3.26` where Route A asks for the repository (not tested). To move to a newer version later, repeat with the newer number.
 
 Tested on: Windows 11 with Codex 0.155.1 and Claude Code 2.1.300, 15 October 2026, in clean configuration folders: both forms fetched a named branch of this repository (`install-steps`) and added the marketplace. No release tag existed yet on that day, so an install of a tag was not part of that test, and neither was the install that follows the first command. Not tested: macOS, Linux. What stops anyone from changing a tag after it is published, and what protects the main branch, is described in [SECURITY.md](SECURITY.md).
 
