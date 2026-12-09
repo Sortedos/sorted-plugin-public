@@ -6,6 +6,7 @@
 
 - **`sorted-add-any-number`** explains row tables (one row per record, such as journal or invoice lines): month only, plain amounts, at most 200 lines in any one month and 5,000 in the whole table, and a month over 200 lines saves nothing, so split the table by journal or document group. It also says what to tell a company whose numbers come from the laptop collector. Ticket: sorted-code #778
 - **`sorted-organise-dashboard`** covers putting a custom view inside a business area and taking it out again (at most 10 per area, drawn after the area's own cards for now). Ticket: sorted-code #588
+- **Leak scan (`scripts/scan_public.py`):** GitHub's no-reply addresses (`users.noreply.github.com`, and `noreply@github.com` on merges made on github.com) no longer count as leaks; real addresses and look-alikes still do, and a deny-list term inside a no-reply address is still a hit. A new self-test covers both.
 
 ## 1.3.26
 

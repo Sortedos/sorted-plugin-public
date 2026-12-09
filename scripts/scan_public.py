@@ -65,8 +65,11 @@ SUBDOMAIN_RULES = [
     ("shopify-host", re.compile(r"\b([a-z0-9-]+)\.myshopify\.com\b", re.I)),
 ]
 EMAIL = re.compile(r"\b[A-Za-z0-9._%+-]+@([A-Za-z0-9-]+\.)+[A-Za-z]{2,}\b")
-ALLOWED_EMAILS = {"noreply@sortedos.com", "noreply@anthropic.com", "info@sortedos.com"}  # the last one is the public contact
-ALLOWED_EMAIL_DOMAINS = {"example.com", "example.org", "example.net"}
+# info@sortedos.com is the public contact; noreply@github.com is the committer GitHub itself writes on a merge made on github.com.
+ALLOWED_EMAILS = {"noreply@sortedos.com", "noreply@anthropic.com", "info@sortedos.com", "noreply@github.com"}
+# users.noreply.github.com: GitHub's no-reply commit addresses (id+login@ or login@), which hide the real address on purpose.
+# Only the email rule skips them: a deny-list term inside one (a private login) is still a hit.
+ALLOWED_EMAIL_DOMAINS = {"example.com", "example.org", "example.net", "users.noreply.github.com"}
 ALLOWED_IPS = {"127.0.0.1", "0.0.0.0"}
 
 
@@ -215,6 +218,7 @@ def selftest():
         ("a worktree's .git file (a pointer into a user folder) is not reported", worktree_selftest()),
         ("a matching file or folder name is never printed", printing_selftest(fake)),
         ("WSL, root and home paths are flagged, look-alikes are not", rules_selftest()),
+        ("GitHub no-reply addresses are allowed, real and look-alike addresses are still flagged", email_selftest()),
         ("deny-list: byte-order mark read, first term found; empty, UTF-16 and missing lists refused", denylist_selftest()),
         ("a folder with no .git of its own is an incomplete scan unless --no-history", nohistory_selftest()),
     ]
@@ -334,6 +338,16 @@ def rules_selftest():
     clean = ["https://example.com/api/root/page", "the root folder", "/mnt" + "/c/Users/<name>/x/"]
     return all(rule in {r for _, _, r in scan_text("x", text, [])} for rule, text in flagged) \
         and not any(scan_text("x", text, []) for text in clean)
+
+
+def email_selftest():
+    """A GitHub no-reply address is not a leak; a real address, or one that only looks like the no-reply domain, still is.
+    Assembled at run time: this file holds no real address."""
+    at = "@"
+    allowed = ["Author: 123+someone" + at + "users.noreply.github.com", "someone" + at + "users.noreply.github.com", "Commit: noreply" + at + "github.com"]
+    flagged = ["Author: someone" + at + "realmail.io", "x" + at + "users.noreply.github.com.evil.io", "x" + at + "noreply.github.com"]
+    term_kept = scan_text("x", "123+privatelogin" + at + "users.noreply.github.com", ["privatelogin"])
+    return not any(scan_text("x", t, []) for t in allowed)         and all("email-address" in {r for _, _, r in scan_text("x", t, [])} for t in flagged)         and "denylist-term-1" in {r for _, _, r in term_kept}
 
 
 def denylist_selftest():
