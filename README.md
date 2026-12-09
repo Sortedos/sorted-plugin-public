@@ -206,11 +206,11 @@ The checks this repository runs on itself (on macOS or Linux, type `python3` whe
 python scripts/scan_public.py --selftest                     # the leak scan can catch a planted secret
 python scripts/scan_public.py --denylist <your private list> # leak scan of every file and every change in the git history
 node scripts/lint_skills.mjs                                 # skill lint: rules, limits, word cap, no secrets
-python scripts/sync_codex_plugin.py --check                  # the Codex copy of the skills has not drifted
+python scripts/sync_codex_plugin.py --check                  # the Codex copy and plugins/sorted-claude have not drifted
 python scripts/check_manifests.py                        # the connection points only at Sorted's address, nothing in the plugin runs
 ```
 
-`skills/` is the one place to edit skills; `python scripts/sync_codex_plugin.py` copies them into the Codex plugin.
+`skills/` is the one place to edit skills; `python scripts/sync_codex_plugin.py` copies them into the Codex plugin, and rebuilds `plugins/sorted-claude/` from the root's plugin manifest, `.mcp.json`, icon and skills. That folder is only what gets submitted to Claude's plugin directory, which refuses scripts; Claude Code still installs the plugin from the repository root.
 
 ## License
 
