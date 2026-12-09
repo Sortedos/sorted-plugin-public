@@ -60,7 +60,7 @@ Each skill is one instruction file. The plugins install all of them; in an assis
 
 ## Install one fixed version
 
-**Releases exist** (checked 5 November 2026: v1.3.6 up to v1.3.19; later versions are on the main branch until the next release is cut). Each one is listed with its notes at https://github.com/Sortedos/sorted-plugin-public/releases, and the newest is marked Latest: that is the one to install. The commands in the install sections that follow install whatever the main branch of this repository holds at that moment; the commands below pin one release instead.
+**Releases exist** (checked 9 December 2026: v1.3.6 up to v1.3.26). Each one is listed with its notes at https://github.com/Sortedos/sorted-plugin-public/releases, and the newest is marked Latest: that is the one to install. The commands in the install sections that follow install whatever the main branch of this repository holds at that moment; the commands below pin one release instead.
 
 A tagged release is a fixed version: it does not change after it is published, so it is the safer choice for a company. A release is named `v<version>`, for example `v1.3.26`. Use the version number marked Latest on the releases page. One exception to read: `v1.3.11` was cut one commit early (its manifest files still say 1.3.10) and, because tags are never moved, it stays as it is; use `v1.3.12` or later.
 
