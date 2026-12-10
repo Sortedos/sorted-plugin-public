@@ -27,7 +27,7 @@ claude plugin marketplace add Sortedos/sorted-plugin-public#v1.3.26
 
 ## How the main branch is meant to be protected
 
-**Status on 9 December 2026 (checked through the GitHub API): none of the six settings below is switched on yet; main has no branch protection and no ruleset.** They are settings on GitHub, not files, so this repository cannot enforce them by itself; the maintainers are turning them on, and this line is updated when they are. The settings that matter, in order:
+**Status on 10 December 2026: main is protected.** A pull request with one approving review is required, the `checks` job must pass, and force-pushing and deleting main are blocked. Not yet on: code-owner review (the code-owner team has one member, so it would block every change), the rule for administrators, signed commits, and settings 4 to 6. They are settings on GitHub, not files, so this repository cannot enforce them by itself; the maintainers are turning them on, and this line is updated when they are. The settings that matter, in order:
 
 1. **Nobody pushes straight to main.** A change goes in through a pull request that a second person has approved (code owners: `.github/CODEOWNERS`), force-pushing and deleting main are blocked, and the administrator is not exempt.
 2. **The checks must pass first.** The `checks` job (`.github/workflows/check.yml`) runs `scripts/check_all.py`: the skill lint, the Codex-copy comparison, the connection check above and the plugin validation.
