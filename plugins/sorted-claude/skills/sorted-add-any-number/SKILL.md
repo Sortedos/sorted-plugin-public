@@ -78,7 +78,7 @@ A number with a split (by product) gives one card for each of the 20 biggest gro
 
 ## A table of the records themselves (row tables)
 
-Besides numbers added up by month, Sorted can keep one row per record, such as journal lines or invoice lines, for a lines, search or aging page. It is made like any table (see `sorted-build-pages`), by month only, with plain amounts and no worked-out fields. Two hard limits: at most 200 lines in any one month, and at most 5,000 lines across the whole table. A month with more than 200 lines is not cut short: Sorted saves nothing for that month. So when a month runs over 200 lines, make one table per journal or per group of documents.
+Besides numbers added up by month, Sorted can keep one row per record, such as journal lines or invoice lines, for a lines, search or aging page. It is made with `define_dataset` (see `sorted-build-pages`) with `mode: "rows"`, by month only, with plain amounts and no worked-out fields. Two hard limits: at most 200 lines in any one month, and at most 5,000 lines across the whole table. A month with more than 200 lines is not cut short: Sorted saves nothing for that month. So when a month runs over 200 lines, make one table per journal or per group of documents, and keep the history short enough that months × lines stays under 5,000 (the default 24 months can already use up to 4,800).
 
 ## If it shows "could not read"
 
