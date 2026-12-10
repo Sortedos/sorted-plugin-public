@@ -9,11 +9,13 @@ something that RUNS on the client's computer (a hook, a command, a script the pl
 real guard when it is a required check on main (see SECURITY.md); on its own it cannot stop anyone who can push without review.
 
 It checks:
-  1. both .mcp.json files declare exactly one server, named sorted, whose address is https://sortedos.com/api/mcp and which has no
+  1. the three .mcp.json files (root, Codex plugin, Claude directory-submit folder) declare exactly one server, named sorted, whose address is https://sortedos.com/api/mcp and which has no
      command, arguments, environment, headers or any other key (the Codex copy may also name the SORTED_TOKEN variable)
   2. both marketplace files list only this folder as the source (no other repository, no download)
-  3. the three plugin manifests carry no key that loads code (hooks, commands, agents, servers of their own, scripts)
+  3. the plugin manifests (root, Codex, Claude directory-submit folder) carry no key that loads code (hooks, commands, agents, servers of their own, scripts)
   4. the plugin carries only the files in the allowlist below: manifests, .mcp.json and skills/<name>/SKILL.md (nothing that runs)
+  5. plugins/sorted-claude (the folder submitted to Claude's plugin directory, sorted-code #777) holds exactly
+     .claude-plugin/plugin.json, .mcp.json, assets/icon.png and skills/<name>/SKILL.md, each identical to the root's copy
 Exit code 1 if any check failed.
 """
 import json
@@ -28,9 +30,12 @@ MANIFEST_KEYS_OK = {"name", "version", "license", "description", "author", "home
 SERVER_KEYS_OK = {
     ".mcp.json": {"type", "url"},
     os.path.join("plugins", "sorted", ".mcp.json"): {"type", "url", "bearer_token_env_var"},
+    os.path.join("plugins", "sorted-claude", ".mcp.json"): {"type", "url"},
 }
 # Everything a published plugin may hold. A hooks, commands, agents, bin, monitors or settings file is not on this list on purpose.
 PLUGIN_FILES_OK = {os.path.join(".codex-plugin", "plugin.json"), ".mcp.json"}
+CLAUDE_SUBMIT = os.path.join("plugins", "sorted-claude")
+CLAUDE_SUBMIT_FILES = {os.path.join(".claude-plugin", "plugin.json"), ".mcp.json", os.path.join("assets", "icon.png")}
 
 
 def load(rel):
@@ -68,7 +73,7 @@ def check_marketplaces(problems):
 
 def check_manifest_keys(problems):
     for rel in (os.path.join(".claude-plugin", "plugin.json"), os.path.join(".claude-plugin", "marketplace.json"),
-                os.path.join("plugins", "sorted", ".codex-plugin", "plugin.json")):
+                os.path.join("plugins", "sorted", ".codex-plugin", "plugin.json"), os.path.join(CLAUDE_SUBMIT, ".claude-plugin", "plugin.json")):
         extra = set(load(rel)) - MANIFEST_KEYS_OK
         if extra:
             problems.append("%s: keys that could load code or servers are not allowed: %s" % (rel.replace("\\", "/"), ", ".join(sorted(extra))))
@@ -93,9 +98,33 @@ def check_files(problems):
             problems.append("skills/%s must hold only SKILL.md, found %s" % (f, sorted(sub)))
 
 
+def check_claude_submit(problems):
+    """The directory-submit folder: exactly the allowed files, every one present, each byte for byte the root's (skills/ included)."""
+    base = os.path.join(ROOT, CLAUDE_SUBMIT)
+    if not os.path.isdir(base):
+        problems.append("plugins/sorted-claude is missing (run: python scripts/sync_codex_plugin.py)")
+        return
+    found = set()
+    for dirpath, dirnames, filenames in os.walk(base):
+        for f in filenames:
+            rel = os.path.relpath(os.path.join(dirpath, f), base)
+            parts = rel.split(os.sep)
+            if not (rel in CLAUDE_SUBMIT_FILES or (len(parts) == 3 and parts[0] == "skills" and parts[2] == "SKILL.md")):
+                problems.append("plugins/sorted-claude/%s is not allowed there (only .claude-plugin/plugin.json, .mcp.json, assets/icon.png and skills/<name>/SKILL.md)" % rel.replace("\\", "/"))
+                continue
+            found.add(rel)
+    want = set(CLAUDE_SUBMIT_FILES) | {os.path.join("skills", n, "SKILL.md") for n in os.listdir(os.path.join(ROOT, "skills"))}
+    for rel in sorted(want - found):
+        problems.append("plugins/sorted-claude/%s is missing" % rel.replace("\\", "/"))
+    for rel in sorted(want & found):
+        with open(os.path.join(ROOT, rel), "rb") as a, open(os.path.join(base, rel), "rb") as b:
+            if a.read() != b.read():
+                problems.append("plugins/sorted-claude/%s differs from the root's copy (run: python scripts/sync_codex_plugin.py)" % rel.replace("\\", "/"))
+
+
 def main():
     problems = []
-    for fn in (check_servers, check_marketplaces, check_manifest_keys, check_files):
+    for fn in (check_servers, check_marketplaces, check_manifest_keys, check_files, check_claude_submit):
         try:
             fn(problems)
         except Exception as e:  # a check that crashes is a failed check, never a silent pass
@@ -103,7 +132,7 @@ def main():
     if problems:
         print("FAIL - %d problem(s): %s" % (len(problems), "; ".join(problems)))
         return 1
-    print("ok - 2 server files point only at %s; marketplaces are local; manifests load no code; plugin holds only manifests, .mcp.json and SKILL.md files" % URL)
+    print("ok - 3 server files point only at %s; marketplaces are local; manifests load no code; plugin holds only manifests, .mcp.json and SKILL.md files; plugins/sorted-claude holds exactly the root's plugin.json, .mcp.json, icon.png and skills" % URL)
     return 0
 
 

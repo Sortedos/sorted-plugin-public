@@ -15,6 +15,7 @@ The catalogue (`available_numbers` in `get_dashboard_layout`) lists only what So
 
 - Only the **owner** can enable a number. If a member asks, say so and offer once per conversation, in one sentence, to send it to the Sorted team with `request_new_number` (usually added in under 24 hours, not guaranteed); send it only if the owner says yes.
 - An Odoo connection must exist (`list_connections`). If not, use `sorted-connect-systems` first.
+- If `list_connections` shows nothing connected and says the company's numbers come from the laptop collector, this company cannot use row tables, live answers from Odoo, or the Odoo connect step. Say so plainly, then offer `request_new_number`, or a direct read of the source system by the owner's own assistant.
 - Look in `available_numbers` first. If the number is already there, only add it (step 6).
 - Say plainly: Sorted only reads, it never changes anything in his Odoo, and everyone who can sign in to this company's Sorted will see the result.
 
@@ -74,6 +75,10 @@ Open requests for quotation to suppliers, with a list (open quotes to customers 
 ## What the owner gets
 
 A number with a split (by product) gives one card for each of the 20 biggest groups, labelled "<label>: <group>", and one table with every group, up to 200 rows, sorted biggest first. A number with `records` also gives a table of the first records, each with a link that opens it in Odoo. Add the cards you need with `add_number`; to show the whole table, put it on a page (`add_to_page`, table title from `tables_and_charts`, see `sorted-organise-dashboard`).
+
+## A table of the records themselves (row tables)
+
+Besides numbers added up by month, Sorted can keep one row per record, such as journal lines or invoice lines, for a lines, search or aging page. It is made with `define_dataset` (see `sorted-build-pages`) with `mode: "rows"`, by month only, with plain amounts and no worked-out fields. Two hard limits: at most 200 lines in any one month, and at most 5,000 lines across the whole table. A month with more than 200 lines is not cut short: Sorted saves nothing for that month. So when a month runs over 200 lines, make one table per journal or per group of documents, and keep the history short enough that months × lines stays under 5,000 (the default 24 months can already use up to 4,800).
 
 ## If it shows "could not read"
 

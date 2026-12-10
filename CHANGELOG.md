@@ -1,5 +1,14 @@
 # Changelog
 
+## 1.3.27
+
+1.3.27: two skills learn what the live product already does. No new or removed skills (20 skills), no connection change.
+
+- **`sorted-add-any-number`** explains row tables (one row per record, such as journal or invoice lines): month only, plain amounts, at most 200 lines in any one month and 5,000 in the whole table, and a month over 200 lines saves nothing, so split the table by journal or document group. It also says what to tell a company whose numbers come from the laptop collector. Ticket: sorted-code #778
+- **`sorted-organise-dashboard`** covers putting a custom view inside a business area and taking it out again (at most 10 per area, drawn after the area's own cards for now). Ticket: sorted-code #588
+- **Leak scan (`scripts/scan_public.py`):** GitHub's no-reply addresses (`users.noreply.github.com`, and `noreply@github.com` on merges made on github.com) no longer count as leaks; real addresses and look-alikes still do, and a deny-list term inside a no-reply address is still a hit. A new self-test covers both.
+- **Claude plugin directory (sorted-code #777):** new folder `plugins/sorted-claude/` holding only `.claude-plugin/plugin.json`, `.mcp.json`, `skills/` and `assets/icon.png`, copied from the root. It is the folder to submit to Claude's plugin directory, which refuses scripts, the SVG icon and CODEOWNERS. Nothing moves: the Claude Code marketplace still installs from the root, so existing installs are unchanged. `sync_codex_plugin.py` rebuilds the folder, and `check_manifests.py`, the copy check and `claude plugin validate --strict` check that it holds exactly those files, identical to the root.
+
 ## 1.3.26
 
 1.3.26: the skills read for any kind of business, not only one that sells products. `sorted-add-any-number`, `sorted-build-pages` and `sorted-organise-dashboard` broaden their lead examples and trigger wording from "sales or stock by product" to also name services and projects (sales by product or service, revenue or hours by project), so a services firm, an agency or a project business sees itself in the guidance. Generalising wording only: no new or removed skills (20 skills), no connection change, and no change to any step, tool, rule or worked example. Ticket: https://github.com/Sortedos/sorted-code/issues/728

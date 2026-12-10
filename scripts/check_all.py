@@ -8,13 +8,14 @@ Checks, in order:
                           variable (the list stays outside the repository); without it, only the scan's self-test runs
                           and the check is reported as skipped
   2. skill lint           scripts/lint_skills.mjs
-  3. Codex copy           scripts/sync_codex_plugin.py --check (no drift, same version in every manifest)
+  3. Codex copy           scripts/sync_codex_plugin.py --check (no drift in the Codex skills or in plugins/sorted-claude, the
+                          Claude directory-submit folder; same version in every manifest)
   4. tool names           every feed tool named in the docs and skills is one of the four in docs/feed-tools.json
   5. byte-order marks     no JSON file starts with one (Claude Code then loads no servers from .mcp.json)
   6. feed call checker    scripts/check_feed_call.py --selftest (the offline checker still decides its own examples right)
   7. manifests            scripts/check_manifests.py (the connection points only at Sorted's address, the plugin holds nothing that runs)
   8. plugin validation    claude plugin validate --strict on the marketplace, the plugin manifest and the skills folder of the
-                          Codex plugin; the Claude Code version is printed. (claude plugin validate does not read the Codex
+                          Codex plugin, and the directory-submit folder plugins/sorted-claude; the Claude Code version is printed. (claude plugin validate does not read the Codex
                           manifest, .codex-plugin/plugin.json: item 3 checks that its version matches. Skipped, with a notice,
                           when Claude Code is not installed)
 Exit code 1 if any check failed.
@@ -111,7 +112,8 @@ def check_validate():
     # skills, agents or commands (Claude Code 2.1.292 also reads <folder>/skills, which the documentation does not promise). Whatever
     # the version, claude plugin validate never reads the Codex manifest (plugins/sorted/.codex-plugin/plugin.json): the Codex
     # copy check covers its version, so the plugin folder itself is not listed as if it were validated here.
-    targets = [".", ".claude-plugin/plugin.json", "plugins/sorted/skills"]
+    # plugins/sorted-claude is the folder submitted to Claude's plugin directory (sorted-code #777): it is validated as a plugin.
+    targets = [".", ".claude-plugin/plugin.json", "plugins/sorted/skills", "plugins/sorted-claude"]
     failed = []
     for t in targets:
         code, _ = run([claude, "plugin", "validate", t, "--strict"])
