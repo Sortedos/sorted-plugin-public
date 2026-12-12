@@ -479,7 +479,7 @@ const BUILD_PAGES_RULES = [
   ["calls `define_dataset`, asks \"Shall I save this?\" and only then confirms with only the confirm_token", /`define_dataset`[\s\S]*Shall I save this\?[\s\S]*only the `confirm_token`/],
   ["never types a number into a panel", /never type a number into one/],
   ["says a table is there only when `list_datasets` shows it was read", /only when `list_datasets` shows it was read/],
-  ["names the 12-page limit", /at most 12 pages/],
+  ["names the 20-page limit (12 until sorted-code #826, Dec 2026)", /at most 20 pages, 120 items on a page/],
 ];
 // 5 November 2026 (plugin audit): the sales mapping REQUIRES `companies` (the Odoo company ids whose sales count); a mapping without it is refused.
 const SALES_SETUP_RULES = [

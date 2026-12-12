@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.3.27
+
+1.3.27: the page limits in `sorted-build-pages` and `sorted-organise-dashboard` match the live product. A person now holds at most 20 pages and 120 items on a page (it was 12 pages and 80 items); the panel limit stays 40. Text only, no connection change.
+
 ## 1.3.26
 
 1.3.26: the skills read for any kind of business, not only one that sells products. `sorted-add-any-number`, `sorted-build-pages` and `sorted-organise-dashboard` broaden their lead examples and trigger wording from "sales or stock by product" to also name services and projects (sales by product or service, revenue or hours by project), so a services firm, an agency or a project business sees itself in the guidance. Generalising wording only: no new or removed skills (20 skills), no connection change, and no change to any step, tool, rule or worked example. Ticket: https://github.com/Sortedos/sorted-code/issues/728
