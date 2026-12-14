@@ -16,7 +16,7 @@ Checks, in order:
   8. plugin validation    claude plugin validate --strict on the marketplace, the plugin manifest and the skills folder of the
                           Codex plugin; the Claude Code version is printed. (claude plugin validate does not read the Codex
                           manifest, .codex-plugin/plugin.json: item 3 checks that its version matches. Skipped, with a notice,
-                          when Claude Code is not installed)
+                          when Claude Code is not installed, unless SORTED_REQUIRE_PLUGIN_VALIDATION=1, as in CI: then it fails)
 Exit code 1 if any check failed.
 """
 import argparse
@@ -105,6 +105,8 @@ def check_manifests():
 def check_validate():
     claude = shutil.which("claude")
     if not claude:
+        if os.environ.get("SORTED_REQUIRE_PLUGIN_VALIDATION") == "1":  # set in CI, which installs Claude Code: a skip there is a failure
+            return False, "Claude Code is not installed, but SORTED_REQUIRE_PLUGIN_VALIDATION=1 requires the plugin validation"
         return None, "skipped: Claude Code is not installed"
     # The marketplace, the plugin manifest, and the skills of the Codex plugin. The skills folder is named itself because the
     # documentation says a folder without .claude-plugin is read through its own .claude folder, or as it stands when it is named

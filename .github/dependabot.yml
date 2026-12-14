@@ -1,0 +1,10 @@
+# Keeps the actions in .github/workflows current. Each action there is pinned to a commit; Dependabot proposes the newer
+# commit (and updates the version comment next to it) as a pull request, which goes through the same review and checks
+# as any other change. Nothing here runs on a client's computer: the plugin itself has no packages to update.
+version: 2
+updates:
+  - package-ecosystem: "github-actions"
+    directory: "/"
+    schedule:
+      interval: "weekly"
+    open-pull-requests-limit: 5
