@@ -77,7 +77,7 @@ Tested on: Windows 11 with Codex 0.155.1 and Claude Code 2.1.300, 15 October 202
 
 You need Claude Code installed. No key: Claude Code signs in to Sorted with your own Sorted account.
 
-1. Open a terminal, as in step 1 of the Codex section above. Any folder will do: Claude Code fetches the plugin from GitHub itself.
+1. Open a terminal: on Windows, press the Windows key, type `PowerShell` and press Enter; on a Mac, press Command and Space, type `Terminal` and press Enter. Any folder will do: Claude Code fetches the plugin from GitHub itself.
 2. Add the plugin, straight from GitHub:
 
    ```
@@ -85,7 +85,7 @@ You need Claude Code installed. No key: Claude Code signs in to Sorted with your
    claude plugin install sorted@sorted
    ```
 
-   To get one fixed, released version instead of whatever the main branch holds today, name the release in the first line (see [Install one fixed version](#install-one-fixed-version-recommended)).
+   To get one fixed, released version instead of whatever the main branch holds today, name the release in the first line (see [Install one fixed version](#install-one-fixed-version)).
 
 3. Start Claude Code, type `/mcp`, choose **sorted** and sign in with your Sorted account when the browser opens.
 4. Ask: "Do a quick business review using Sorted."
@@ -172,7 +172,7 @@ Use this instead of the steps above, not as well. It also brings Sorted's skills
    codex plugin add sorted@sorted
    ```
 
-   To get one fixed, released version instead of whatever the main branch holds today, name the release in the first line (see [Install one fixed version](#install-one-fixed-version-recommended)).
+   To get one fixed, released version instead of whatever the main branch holds today, name the release in the first line (see [Install one fixed version](#install-one-fixed-version)).
 
 4. Close every Codex window, including the Codex desktop app if it is open, so that Codex sees the new key. Open a new terminal, type `codex` and press Enter, then ask: "Do a quick business review using Sorted." A working answer quotes your company's numbers with the time they were read.
 
