@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased (checks only, no plugin change)
+
+- **The "nothing runs" check missed three ways to run a command on a client's computer** (security review, 14 December 2026). `scripts/check_manifests.py` passed, and so did `claude plugin validate --strict`: (1) a skill holding `` !`command` `` or a ```` ```! ```` block, which Claude Code runs when the skill loads, or declaring `hooks` or `allowed-tools` in its frontmatter; (2) a marketplace entry declaring its own `mcpServers`, `hooks` or `commands` (with `"strict": false`); (3) a `.lsp.json` at the root, which starts a language server. It now fails on all three, and also on a key next to `mcpServers` in an `.mcp.json`, a server type other than the remote one, and a marketplace that lists more than the one plugin. New `scripts/test_check_manifests.py` plants each change (18 tests); `check_all.py` runs it before the check. No skill, manifest or connection changed.
+
 ## 1.3.26
 
 1.3.26: the skills read for any kind of business, not only one that sells products. `sorted-add-any-number`, `sorted-build-pages` and `sorted-organise-dashboard` broaden their lead examples and trigger wording from "sales or stock by product" to also name services and projects (sales by product or service, revenue or hours by project), so a services firm, an agency or a project business sees itself in the guidance. Generalising wording only: no new or removed skills (20 skills), no connection change, and no change to any step, tool, rule or worked example. Ticket: https://github.com/Sortedos/sorted-code/issues/728

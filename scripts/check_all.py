@@ -12,7 +12,8 @@ Checks, in order:
   4. tool names           every feed tool named in the docs and skills is one of the four in docs/feed-tools.json
   5. byte-order marks     no JSON file starts with one (Claude Code then loads no servers from .mcp.json)
   6. feed call checker    scripts/check_feed_call.py --selftest (the offline checker still decides its own examples right)
-  7. manifests            scripts/check_manifests.py (the connection points only at Sorted's address, the plugin holds nothing that runs)
+  7. manifests            scripts/test_check_manifests.py first (every planted change that would run something must fail), then
+                          scripts/check_manifests.py (the connection points only at Sorted's address, nothing in the plugin runs)
   8. plugin validation    claude plugin validate --strict on the marketplace, the plugin manifest and the skills folder of the
                           Codex plugin; the Claude Code version is printed. (claude plugin validate does not read the Codex
                           manifest, .codex-plugin/plugin.json: item 3 checks that its version matches. Skipped, with a notice,
@@ -98,6 +99,9 @@ def claude_version(claude):
 
 
 def check_manifests():
+    code, last = run([sys.executable, "scripts/test_check_manifests.py"])
+    if code != 0:  # a checker that no longer catches a planted change is a failed check, even if the repository itself is clean
+        return False, "the manifest check's own tests failed: " + last
     code, last = run([sys.executable, "scripts/check_manifests.py"])
     return code == 0, last
 

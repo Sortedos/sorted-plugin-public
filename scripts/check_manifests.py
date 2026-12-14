@@ -9,15 +9,23 @@ something that RUNS on the client's computer (a hook, a command, a script the pl
 real guard when it is a required check on main (see SECURITY.md); on its own it cannot stop anyone who can push without review.
 
 It checks:
-  1. both .mcp.json files declare exactly one server, named sorted, whose address is https://sortedos.com/api/mcp and which has no
-     command, arguments, environment, headers or any other key (the Codex copy may also name the SORTED_TOKEN variable)
-  2. both marketplace files list only this folder as the source (no other repository, no download)
+  1. both .mcp.json files hold only "mcpServers", which declares exactly one server, named sorted, of a remote type, whose address is
+     https://sortedos.com/api/mcp and which has no command, arguments, environment, headers or any other key (the Codex copy may also
+     name the SORTED_TOKEN variable)
+  2. both marketplace files list exactly one plugin, sorted, whose source is this folder (no other repository, no download), and its
+     entry carries only listing fields: an entry may otherwise declare its own servers, hooks or commands (with "strict": false)
   3. the three plugin manifests carry no key that loads code (hooks, commands, agents, servers of their own, scripts)
-  4. the plugin carries only the files in the allowlist below: manifests, .mcp.json and skills/<name>/SKILL.md (nothing that runs)
+  4. the plugin carries only the files in the allowlist below: manifests, .mcp.json and skills/<name>/SKILL.md (nothing that runs),
+     and the repository root (which IS the Claude Code plugin) has no folder or file that Claude Code loads as code, .lsp.json included
+  5. every SKILL.md (skills/ and the Codex copy) has frontmatter with only name and description, so no skill declares hooks or
+     pre-approves tools (allowed-tools), and no skill holds a !`command` or a ```! block, which Claude Code runs when the skill loads
 Exit code 1 if any check failed.
+
+Its tests: python scripts/test_check_manifests.py (each planted change must fail, the clean repository must pass).
 """
 import json
 import os
+import re
 import sys
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
@@ -29,6 +37,18 @@ SERVER_KEYS_OK = {
     ".mcp.json": {"type", "url"},
     os.path.join("plugins", "sorted", ".mcp.json"): {"type", "url", "bearer_token_env_var"},
 }
+SERVER_TYPES_OK = {".mcp.json": {"http"}, os.path.join("plugins", "sorted", ".mcp.json"): {"streamable-http"}}
+# A marketplace entry may carry these listing fields only. Every other key (mcpServers, lspServers, hooks, commands, agents, strict ...)
+# could make the plugin load code that is not in its folder.
+CLAUDE_ENTRY_KEYS_OK = {"name", "source", "description", "version", "author", "homepage", "repository", "license", "keywords", "category", "tags"}
+CODEX_ENTRY_KEYS_OK = {"name", "source", "policy", "category"}
+# Files and folders at the root that Claude Code loads as code or as settings when the root is a plugin.
+ROOT_CODE_PLACES = ("hooks", "commands", "agents", "bin", "monitors", "output-styles", "settings.json", "hooks.json", ".lsp.json")
+# A skill's frontmatter may hold these keys only. allowed-tools, hooks, model, context and the rest change what the assistant may run.
+SKILL_KEYS_OK = {"name", "description"}
+FRONTMATTER_RE = re.compile(r"\A---\r?\n(.*?)\r?\n---\r?\n", re.S)
+# Claude Code runs !`command` (inline) and a ```! fenced block in a skill before the assistant reads it.
+SHELL_INJECTION_RE = re.compile(r"!`|^\s*(?:```|~~~)!", re.M)
 # Everything a published plugin may hold. A hooks, commands, agents, bin, monitors or settings file is not on this list on purpose.
 PLUGIN_FILES_OK = {os.path.join(".codex-plugin", "plugin.json"), ".mcp.json"}
 
@@ -40,27 +60,43 @@ def load(rel):
 
 def check_servers(problems):
     for rel, allowed in SERVER_KEYS_OK.items():
-        servers = load(rel).get("mcpServers", {})
-        if list(servers) != ["sorted"]:
+        data = load(rel)
+        if list(data) != ["mcpServers"]:
+            problems.append("%s: must hold only mcpServers, found %s" % (rel, list(data)))
+        servers = data.get("mcpServers", {})
+        if not isinstance(servers, dict) or list(servers) != ["sorted"]:
             problems.append("%s: must declare exactly one server named sorted, found %s" % (rel, list(servers)))
             continue
         s = servers["sorted"]
         extra = set(s) - allowed
         if extra:
             problems.append("%s: the sorted server has keys that are not allowed: %s" % (rel, ", ".join(sorted(extra))))
+        if s.get("type") not in SERVER_TYPES_OK[rel]:
+            problems.append("%s: the sorted server's type must be %s, found %r" % (rel, " or ".join(sorted(SERVER_TYPES_OK[rel])), s.get("type")))
         if s.get("url") != URL:
             problems.append("%s: the server address must be exactly %s, found %r" % (rel, URL, s.get("url")))
         if "bearer_token_env_var" in s and s["bearer_token_env_var"] != "SORTED_TOKEN":
             problems.append("%s: bearer_token_env_var must be SORTED_TOKEN" % rel)
 
 
+def check_entries(problems, rel, allowed):
+    """The marketplace's entries: exactly one, named sorted, with listing fields only. Returns them for the source check."""
+    entries = load(rel).get("plugins", [])
+    label = rel.replace("\\", "/")
+    if not isinstance(entries, list) or len(entries) != 1 or not isinstance(entries[0], dict) or entries[0].get("name") != "sorted":
+        problems.append("%s: must list exactly one plugin, named sorted" % label)
+        return [e for e in entries if isinstance(e, dict)] if isinstance(entries, list) else []
+    extra = set(entries[0]) - allowed
+    if extra:
+        problems.append("%s: the plugin entry has keys that could load code or servers: %s" % (label, ", ".join(sorted(extra))))
+    return entries
+
+
 def check_marketplaces(problems):
-    entries = load(os.path.join(".claude-plugin", "marketplace.json")).get("plugins", [])
-    for e in entries:
+    for e in check_entries(problems, os.path.join(".claude-plugin", "marketplace.json"), CLAUDE_ENTRY_KEYS_OK):
         if e.get("source") != "./":
             problems.append(".claude-plugin/marketplace.json: source must be \"./\", found %r" % (e.get("source"),))
-    entries = load(os.path.join(".agents", "plugins", "marketplace.json")).get("plugins", [])
-    for e in entries:
+    for e in check_entries(problems, os.path.join(".agents", "plugins", "marketplace.json"), CODEX_ENTRY_KEYS_OK):
         src = e.get("source")
         if not (isinstance(src, dict) and src.get("source") == "local" and src.get("path") == "./plugins/sorted"):
             problems.append(".agents/plugins/marketplace.json: source must be the local folder ./plugins/sorted, found %r" % (src,))
@@ -84,7 +120,7 @@ def check_files(problems):
                 continue
             problems.append("plugins/sorted/%s is not an allowed plugin file (only manifests, .mcp.json and skills/<name>/SKILL.md)" % rel.replace("\\", "/"))
     # The Claude Code plugin is the repository root: no code-loading folders or files there either.
-    for name in ("hooks", "commands", "agents", "bin", "monitors", "output-styles", "settings.json", "hooks.json"):
+    for name in ROOT_CODE_PLACES:
         if os.path.exists(os.path.join(ROOT, name)):
             problems.append("%s must not exist at the repository root: the Claude Code plugin is the root, so it would load" % name)
     for f in os.listdir(os.path.join(ROOT, "skills")):
@@ -93,9 +129,31 @@ def check_files(problems):
             problems.append("skills/%s must hold only SKILL.md, found %s" % (f, sorted(sub)))
 
 
+def check_skills(problems):
+    for base in ("skills", os.path.join("plugins", "sorted", "skills")):
+        folder = os.path.join(ROOT, base)
+        for name in sorted(os.listdir(folder)):
+            path = os.path.join(folder, name, "SKILL.md")
+            if not os.path.isfile(path):
+                continue  # check_files reports a folder without its SKILL.md
+            label = "%s/%s/SKILL.md" % (base.replace("\\", "/"), name)
+            with open(path, encoding="utf-8") as fh:
+                text = fh.read()
+            fm = FRONTMATTER_RE.match(text.lstrip("\ufeff"))
+            if not fm:
+                problems.append("%s: has no frontmatter (--- name and description ---) at the top" % label)
+            else:
+                keys = set(re.findall(r"^([^\s:#][^:]*):", fm.group(1), re.M))
+                extra = keys - SKILL_KEYS_OK
+                if extra:
+                    problems.append("%s: frontmatter keys other than name and description are not allowed: %s" % (label, ", ".join(sorted(extra))))
+            if SHELL_INJECTION_RE.search(text):
+                problems.append("%s: holds !` or a ```! block, which Claude Code runs as a shell command when the skill loads" % label)
+
+
 def main():
     problems = []
-    for fn in (check_servers, check_marketplaces, check_manifest_keys, check_files):
+    for fn in (check_servers, check_marketplaces, check_manifest_keys, check_files, check_skills):
         try:
             fn(problems)
         except Exception as e:  # a check that crashes is a failed check, never a silent pass
@@ -103,7 +161,7 @@ def main():
     if problems:
         print("FAIL - %d problem(s): %s" % (len(problems), "; ".join(problems)))
         return 1
-    print("ok - 2 server files point only at %s; marketplaces are local; manifests load no code; plugin holds only manifests, .mcp.json and SKILL.md files" % URL)
+    print("ok - 2 server files point only at %s; marketplaces are local; manifests load no code; plugin holds only manifests, .mcp.json and SKILL.md files; skills run no command" % URL)
     return 0
 
 

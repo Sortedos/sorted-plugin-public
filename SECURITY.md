@@ -23,7 +23,7 @@ claude plugin marketplace add Sortedos/sorted-plugin-public#v1.3.12
 
 - `.mcp.json` (root) and `plugins/sorted/.mcp.json` must hold exactly one server, `sorted`, at `https://sortedos.com/api/mcp`. Anything else is wrong: write to info@sortedos.com.
 - The skills are plain Markdown files in `skills/` (the Codex plugin carries identical copies in `plugins/sorted/skills/`). Read any of them: each is under 1,300 words.
-- `python scripts/check_manifests.py` fails if the connection points anywhere else or if the plugin holds anything but manifests, `.mcp.json` and `SKILL.md` files.
+- `python scripts/check_manifests.py` fails if the connection points anywhere else, if the plugin holds anything but manifests, `.mcp.json` and `SKILL.md` files, if a marketplace entry declares servers, hooks or commands of its own, if the root holds a file Claude Code loads as code (such as `hooks/` or `.lsp.json`), or if a skill declares hooks or tools in its frontmatter or holds a `!` command that Claude Code would run. `python scripts/test_check_manifests.py` plants each of those changes and proves the check fails on it.
 
 ## How the main branch is meant to be protected
 
