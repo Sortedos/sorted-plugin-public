@@ -19,6 +19,14 @@ It checks:
      and the repository root (which IS the Claude Code plugin) has no folder or file that Claude Code loads as code, .lsp.json included
   5. every SKILL.md (skills/ and the Codex copy) has frontmatter with only name and description, so no skill declares hooks or
      pre-approves tools (allowed-tools), and no skill holds a !`command` or a ```! block, which Claude Code runs when the skill loads
+Second pass (each closes a way round the first version; see the B1 to B5 tests):
+  B1. the frontmatter is read line by line: every line must be exactly "name: ..." or "description: ..." at the left edge. Claude
+      Code's YAML parser also reads a mapping that is indented as a whole, or written as { }, which a key search does not see
+  B2. ```! is refused anywhere in a skill, not only at the start of a line: Claude Code's own pattern has no line-start anchor
+  B3. root names are compared without regard to case: a client's Mac or Windows disk opens Hooks/ as hooks/ (the CI is Linux)
+  B4. no file or folder in the repository may be a symbolic link: the folder walk does not enter a linked folder, and git ships
+      the link to every client
+  B5. a manifest's "skills" path may only be ./skills/: any other path loads skills that check 5 never reads
 Exit code 1 if any check failed.
 
 Its tests: python scripts/test_check_manifests.py (each planted change must fail, the clean repository must pass).
@@ -47,8 +55,13 @@ ROOT_CODE_PLACES = ("hooks", "commands", "agents", "bin", "monitors", "output-st
 # A skill's frontmatter may hold these keys only. allowed-tools, hooks, model, context and the rest change what the assistant may run.
 SKILL_KEYS_OK = {"name", "description"}
 FRONTMATTER_RE = re.compile(r"\A---\r?\n(.*?)\r?\n---\r?\n", re.S)
-# Claude Code runs !`command` (inline) and a ```! fenced block in a skill before the assistant reads it.
-SHELL_INJECTION_RE = re.compile(r"!`|^\s*(?:```|~~~)!", re.M)
+# A frontmatter line: one of the two allowed keys at the left edge, a space, and its value on the same line (B1).
+FRONTMATTER_LINE_RE = re.compile(r"(name|description): \S")
+# Claude Code runs !`command` (inline) and a ```! block in a skill before the assistant reads it. Its own pattern for the block is
+# ```!\s*\n?([\s\S]*?)\n?``` with no line-start anchor, so ```! is refused wherever it stands (B2), and ~~~! with it.
+SHELL_INJECTION_RE = re.compile(r"!`|```!|~~~!")
+# The only value a manifest's "skills" key may hold: the folder the skill checks read (B5).
+SKILLS_PATHS_OK = {"./skills/", "./skills"}
 # Everything a published plugin may hold. A hooks, commands, agents, bin, monitors or settings file is not on this list on purpose.
 PLUGIN_FILES_OK = {os.path.join(".codex-plugin", "plugin.json"), ".mcp.json"}
 
@@ -105,9 +118,13 @@ def check_marketplaces(problems):
 def check_manifest_keys(problems):
     for rel in (os.path.join(".claude-plugin", "plugin.json"), os.path.join(".claude-plugin", "marketplace.json"),
                 os.path.join("plugins", "sorted", ".codex-plugin", "plugin.json")):
-        extra = set(load(rel)) - MANIFEST_KEYS_OK
+        data = load(rel)
+        label = rel.replace("\\", "/")
+        extra = set(data) - MANIFEST_KEYS_OK
         if extra:
-            problems.append("%s: keys that could load code or servers are not allowed: %s" % (rel.replace("\\", "/"), ", ".join(sorted(extra))))
+            problems.append("%s: keys that could load code or servers are not allowed: %s" % (label, ", ".join(sorted(extra))))
+        if "skills" in data and data["skills"] not in SKILLS_PATHS_OK:
+            problems.append("%s: skills must be ./skills/, found %r: another path loads skills the skill check never reads" % (label, data["skills"]))
 
 
 def check_files(problems):
@@ -119,10 +136,20 @@ def check_files(problems):
             if rel in PLUGIN_FILES_OK or (len(parts) == 3 and parts[0] == "skills" and parts[2] == "SKILL.md"):
                 continue
             problems.append("plugins/sorted/%s is not an allowed plugin file (only manifests, .mcp.json and skills/<name>/SKILL.md)" % rel.replace("\\", "/"))
-    # The Claude Code plugin is the repository root: no code-loading folders or files there either.
-    for name in ROOT_CODE_PLACES:
-        if os.path.exists(os.path.join(ROOT, name)):
+    # The Claude Code plugin is the repository root: no code-loading folders or files there either, in any case (B3). A client's
+    # Mac or Windows disk ignores case, so Hooks/ is hooks/ there, even though the Linux CI sees two different names.
+    for name in sorted(os.listdir(ROOT)):
+        if name.lower() in ROOT_CODE_PLACES:
             problems.append("%s must not exist at the repository root: the Claude Code plugin is the root, so it would load" % name)
+    # No symbolic links anywhere (B4): os.walk does not go into a linked folder, so the allowlist never sees what is behind it, and
+    # git ships the link itself to every client.
+    for dirpath, dirnames, filenames in os.walk(ROOT):
+        if dirpath == ROOT and ".git" in dirnames:
+            dirnames.remove(".git")
+        for f in dirnames + filenames:
+            if os.path.islink(os.path.join(dirpath, f)):
+                rel = os.path.relpath(os.path.join(dirpath, f), ROOT).replace("\\", "/")
+                problems.append("%s is a symbolic link: links are not allowed here, because the checks cannot see behind them" % rel)
     for f in os.listdir(os.path.join(ROOT, "skills")):
         sub = os.listdir(os.path.join(ROOT, "skills", f))
         if sub != ["SKILL.md"]:
@@ -143,10 +170,14 @@ def check_skills(problems):
             if not fm:
                 problems.append("%s: has no frontmatter (--- name and description ---) at the top" % label)
             else:
-                keys = set(re.findall(r"^([^\s:#][^:]*):", fm.group(1), re.M))
-                extra = keys - SKILL_KEYS_OK
-                if extra:
-                    problems.append("%s: frontmatter keys other than name and description are not allowed: %s" % (label, ", ".join(sorted(extra))))
+                lines = fm.group(1).replace("\r\n", "\n").split("\n")
+                bad = [ln for ln in lines if not FRONTMATTER_LINE_RE.match(ln)]
+                keys = sorted(m.group(1) for m in map(FRONTMATTER_LINE_RE.match, lines) if m)
+                if bad:
+                    problems.append("%s: every frontmatter line must be \"name: ...\" or \"description: ...\" at the left edge (no other key, "
+                                    "no indented or { } frontmatter), found %r" % (label, bad[0][:60]))
+                elif keys != sorted(SKILL_KEYS_OK):
+                    problems.append("%s: frontmatter must hold name and description once each, found %s" % (label, ", ".join(keys)))
             if SHELL_INJECTION_RE.search(text):
                 problems.append("%s: holds !` or a ```! block, which Claude Code runs as a shell command when the skill loads" % label)
 
