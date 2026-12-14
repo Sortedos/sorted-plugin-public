@@ -25,7 +25,13 @@ jobs:
       - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
         with:
           node-version: "22"
+      # Claude Code is installed at one exact version so the plugin validation runs here instead of being skipped. Its npm
+      # package has no dependencies of its own; its platform binary is pinned to the same version. No secret is passed in.
+      - name: Claude Code for the plugin validation
+        run: npm install --global --no-audit --no-fund @anthropic-ai/claude-code@2.1.332
       - name: All checks
+        env:
+          SORTED_REQUIRE_PLUGIN_VALIDATION: "1"
         run: python scripts/check_all.py
       - name: Feed call checker on the skills' own examples
         run: python scripts/check_feed_call.py --selftest
