@@ -29,3 +29,5 @@ jobs:
         run: python scripts/check_all.py
       - name: Feed call checker on the skills' own examples
         run: python scripts/check_feed_call.py --selftest
+      - name: Unit tests of the scripts
+        run: python -m unittest discover -s tests
