@@ -27,6 +27,14 @@ Second pass (each closes a way round the first version; see the B1 to B5 tests):
   B4. no file or folder in the repository may be a symbolic link: the folder walk does not enter a linked folder, and git ships
       the link to every client
   B5. a manifest's "skills" path may only be ./skills/: any other path loads skills that check 5 never reads
+Third pass (see the C1 to C3 tests):
+  C1. no two names in one folder may differ only in case: on a client's Mac or Windows disk, git puts Skills/x/SKILL.md into
+      skills/x/ and plugins/Sorted/ into plugins/sorted/, folders the Linux CI reads as separate (and the checks never read)
+  C2. the repository root holds only the names in ROOT_ENTRIES_OK: Claude Code 2.1.332 loads themes/ and workflows/ from a
+      plugin root too, and the next new component folder should fail here before anyone has to add it to a list
+  C3. no .gitmodules: Claude Code's marketplace clone fetches submodules, which would put another repository's files, never
+      checked here and changeable without a pull request, on every client's computer
+  and a frontmatter line may not hold a control or Unicode line-break character (a YAML parser may read one as a new line)
 Exit code 1 if any check failed.
 
 Its tests: python scripts/test_check_manifests.py (each planted change must fail, the clean repository must pass).
@@ -35,6 +43,7 @@ import json
 import os
 import re
 import sys
+import unicodedata
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 URL = "https://sortedos.com/api/mcp"
@@ -51,12 +60,22 @@ SERVER_TYPES_OK = {".mcp.json": {"http"}, os.path.join("plugins", "sorted", ".mc
 CLAUDE_ENTRY_KEYS_OK = {"name", "source", "description", "version", "author", "homepage", "repository", "license", "keywords", "category", "tags"}
 CODEX_ENTRY_KEYS_OK = {"name", "source", "policy", "category"}
 # Files and folders at the root that Claude Code loads as code or as settings when the root is a plugin.
-ROOT_CODE_PLACES = ("hooks", "commands", "agents", "bin", "monitors", "output-styles", "settings.json", "hooks.json", ".lsp.json")
+ROOT_CODE_PLACES = ("hooks", "commands", "agents", "bin", "monitors", "output-styles", "themes", "workflows", "settings.json", "hooks.json",
+                    ".lsp.json")
+# Everything the repository root may hold (C2), exact names. A new top-level file or folder must be added here on purpose, after
+# checking that Claude Code does not load it from a plugin root. The last line holds names .gitignore keeps out of commits, so a
+# local checkout with them still passes.
+ROOT_ENTRIES_OK = {".agents", ".claude-plugin", ".gitattributes", ".github", ".gitignore", ".mcp.json", "CHANGELOG.md", "CONTRIBUTING.md",
+                   "LICENSE", "README.md", "SECURITY.md", "assets", "docs", "plugins", "scripts", "skills",
+                   "tests",  # added by the open pull request #33 (tests of the scripts); not a folder Claude Code loads
+                   ".git", "node_modules", "dist", ".DS_Store", "Thumbs.db"}
 # A skill's frontmatter may hold these keys only. allowed-tools, hooks, model, context and the rest change what the assistant may run.
 SKILL_KEYS_OK = {"name", "description"}
 FRONTMATTER_RE = re.compile(r"\A---\r?\n(.*?)\r?\n---\r?\n", re.S)
 # A frontmatter line: one of the two allowed keys at the left edge, a space, and its value on the same line (B1).
 FRONTMATTER_LINE_RE = re.compile(r"(name|description): \S")
+# Control characters and Unicode line breaks: YAML may read one as a new line, which the line-by-line check above would not see.
+FRONTMATTER_BAD_CHAR_RE = re.compile(r"[\x00-\x08\x0b-\x1f\x7f\x85\u2028\u2029]")
 # Claude Code runs !`command` (inline) and a ```! block in a skill before the assistant reads it. Its own pattern for the block is
 # ```!\s*\n?([\s\S]*?)\n?``` with no line-start anchor, so ```! is refused wherever it stands (B2), and ~~~! with it.
 SHELL_INJECTION_RE = re.compile(r"!`|```!|~~~!")
@@ -141,6 +160,9 @@ def check_files(problems):
     for name in sorted(os.listdir(ROOT)):
         if name.lower() in ROOT_CODE_PLACES:
             problems.append("%s must not exist at the repository root: the Claude Code plugin is the root, so it would load" % name)
+        elif name not in ROOT_ENTRIES_OK:
+            problems.append("%s is not on the list of names allowed at the repository root (ROOT_ENTRIES_OK in this script): the root "
+                            "is the Claude Code plugin, so check that Claude Code does not load it before adding it" % name)
     # No symbolic links anywhere (B4): os.walk does not go into a linked folder, so the allowlist never sees what is behind it, and
     # git ships the link itself to every client.
     for dirpath, dirnames, filenames in os.walk(ROOT):
@@ -150,6 +172,20 @@ def check_files(problems):
             if os.path.islink(os.path.join(dirpath, f)):
                 rel = os.path.relpath(os.path.join(dirpath, f), ROOT).replace("\\", "/")
                 problems.append("%s is a symbolic link: links are not allowed here, because the checks cannot see behind them" % rel)
+        # Two names in one folder that differ only in case are one folder or file on a client's Mac or Windows disk (C1).
+        seen = {}
+        for f in sorted(dirnames + filenames):
+            key = unicodedata.normalize("NFC", f).casefold()
+            if key in seen:
+                rel = os.path.relpath(dirpath, ROOT).replace("\\", "/")
+                problems.append("%s/%s and %s differ only in case: a client's Mac or Windows disk merges them, so files the checks "
+                                "never read would load" % (rel, f, seen[key]))
+            seen.setdefault(key, f)
+            # No submodules (C3): Claude Code's marketplace clone fetches them, so another repository's files would reach clients.
+            if key == ".gitmodules":
+                rel = os.path.relpath(os.path.join(dirpath, f), ROOT).replace("\\", "/")
+                problems.append("%s: submodules are not allowed: Claude Code fetches them when a client installs, so files that were "
+                                "never checked here would reach every client" % rel)
     for f in os.listdir(os.path.join(ROOT, "skills")):
         sub = os.listdir(os.path.join(ROOT, "skills", f))
         if sub != ["SKILL.md"]:
@@ -171,7 +207,7 @@ def check_skills(problems):
                 problems.append("%s: has no frontmatter (--- name and description ---) at the top" % label)
             else:
                 lines = fm.group(1).replace("\r\n", "\n").split("\n")
-                bad = [ln for ln in lines if not FRONTMATTER_LINE_RE.match(ln)]
+                bad = [ln for ln in lines if not FRONTMATTER_LINE_RE.match(ln) or FRONTMATTER_BAD_CHAR_RE.search(ln)]
                 keys = sorted(m.group(1) for m in map(FRONTMATTER_LINE_RE.match, lines) if m)
                 if bad:
                     problems.append("%s: every frontmatter line must be \"name: ...\" or \"description: ...\" at the left edge (no other key, "
