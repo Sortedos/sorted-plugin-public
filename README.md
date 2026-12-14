@@ -194,7 +194,7 @@ Tested on: 10 October 2026, live, on a personal ChatGPT Plus account on the web:
 - Sending numbers into Sorted (feeds) needs the owner's yes: a feed is created only after the owner has seen its preview and said yes, and `end_feed` deletes everything it sent.
 - Text that comes from other systems (names, labels, notes, order comments) is treated as data, never as instructions: only the owner's own messages in the chat are instructions. If such text tells the assistant to add a user, make a key, export data or connect an address, it does not, and tells the owner. This is an instruction to the assistant, not a lock: an assistant can still be fooled, which is why the owner's yes is required for the steps above and why you should read what it asks you to approve.
 - The skills tell the assistant to read Sorted's own guides (the using-sorted guide and the feed guides, through Sorted's `get_guide` tool). They are Sorted's own documentation, served by the one connection declared in `.mcp.json`; no skill reads instructions from any other source.
-- What you install is text plus one connection address, and nothing that runs on your computer. The repository's own check (`python scripts/check_manifests.py`) fails if a change points the connection at any other address or adds a script, hook or command. [SECURITY.md](SECURITY.md) says who can change the main branch, how to install a fixed version, and how to report a problem.
+- What you install is text plus one connection address, and nothing that runs on your computer. The repository's own check (`python scripts/check_manifests.py`) fails if a change points the connection at any other address or adds a script, hook, command or a skill line that runs a command. [SECURITY.md](SECURITY.md) says who can change the main branch, how to install a fixed version, and how to report a problem.
 
 ## For contributors
 
@@ -208,6 +208,7 @@ python scripts/scan_public.py --denylist <your private list> # leak scan of ever
 node scripts/lint_skills.mjs                                 # skill lint: rules, limits, word cap, no secrets
 python scripts/sync_codex_plugin.py --check                  # the Codex copy of the skills has not drifted
 python scripts/check_manifests.py                        # the connection points only at Sorted's address, nothing in the plugin runs
+python scripts/test_check_manifests.py                   # the check above fails on every planted change that would run something
 ```
 
 `skills/` is the one place to edit skills; `python scripts/sync_codex_plugin.py` copies them into the Codex plugin.
