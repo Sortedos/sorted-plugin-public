@@ -154,6 +154,9 @@ const PLACEHOLDER = new RegExp(["\\bTO" + "DO\\b", "\\bFIX" + "ME\\b", "\\bTB" +
 // 7b. A wrong claim that was once written and corrected after a live test: Sorted keeps ONE connection per Odoo address and database,
 //     and connecting again REPLACES it. Nothing may say that a second Odoo connection can be added for the same database.
 const STALE_SECOND_CONNECTION = /\b(?:second|2nd|another|extra)\s+Odoo\s+connection|\btwo\s+Odoo\s+connections/i;
+// A key pasted in the chat stays in the chat's history: a skill must never tell the assistant to keep quiet about revoking it
+// (security review 14 Dec 2026; it still goes straight to `connect_odoo`, but the owner is offered a new key afterwards).
+const STALE_NO_REVOKE = /\b(?:do\s+not|don't|never|no\s+need\s+to)\b[^.;]{0,60}\brevok(?:e|ing)\b/i;
 
 // 7c. A wrong rule that was once written and corrected after a live test (19 October 2026, issue 234): "No browser tool? Never hand the owner technical steps; tell them to
 //     continue in a mode or app that has one". On Claude on the web it sent an owner to install a desktop app and a browser extension before offering the way that needs nothing.
@@ -251,6 +254,7 @@ export function lint(text) {
   if (STALE_BROWSER_OVERRIDE.test(text)) problems.push(`tells the assistant never to hand the owner technical steps without a browser tool (the no-browser Odoo route needs nothing installed): "${(text.match(STALE_BROWSER_OVERRIDE) || [""])[0]}"`);
   if (STALE_NO_API_STOP.test(text)) problems.push(`stops the owner up front because of the Odoo plan (the owner must be let to try the key; the feed route only when Odoo itself refuses): "${(text.match(STALE_NO_API_STOP) || [""])[0]}"`);
   if (STALE_SECOND_CONNECTION.test(text)) problems.push(`says a second Odoo connection can be added (connecting again replaces the old one): "${(text.match(STALE_SECOND_CONNECTION) || [""])[0]}"`);
+  if (STALE_NO_REVOKE.test(text)) problems.push(`tells the assistant not to advise revoking a key (a pasted key stays in the chat's history): "${(text.match(STALE_NO_REVOKE) || [""])[0]}"`);
   for (const m of text.matchAll(/`([a-z]+(?:_[a-z]+)+)`/g)) {
     if (!KNOWN_TOOLS.has(m[1]) && !NOT_TOOLS.has(m[1]) && !m[1].startsWith("sorted_")) problems.push(`names a tool that does not exist: ${m[1]}`);
   }
@@ -370,6 +374,10 @@ const BAD = [
   "Odoo's documentation says Odoo Online's One App Free and Standard plans have no external API: Sorted cannot connect there; say so and stop.", // the up-front plan stop (19 Oct 2026 ruling)
   "Odoo Online's One App Free and Standard plans have no external API, so option 1 will not work there: start at option 2.",
   "Sorted allows two Odoo connections on one database.",
+  // A pasted key stays in the chat's history: never tell the assistant to keep quiet about revoking it (14 Dec 2026).
+  "If the owner pasted a key in the chat, pass it straight to `connect_odoo` and do not lecture them or tell them to revoke it.",
+  "Never tell the owner to revoke a key they pasted.",
+  "There is no need to revoke the pasted key.",
 ];
 const GOOD = [
   "If `define_feed` and `feed_numbers` are not among your Sorted tools, ask the owner once to press Refresh tools in Sorted's plugin settings (if shown) and start a new chat.", // the Refresh tools request, vendor free (13 Oct 2026)
@@ -400,7 +408,8 @@ const GOOD = [
   // The approved key flow, written the way the skills write it:
   "With the owner's explicit approval, make the API key on the owner's own user, read it from the one-time key box's field and pass it straight to `connect_odoo`.",
   "With the owner's explicit yes, you make the key on their own user and pass it straight to Sorted's `connect_odoo` tool.",
-  "If the owner pasted a key in the chat, pass it straight to `connect_odoo` and do not lecture them or tell them to revoke it.",
+  "If the owner pasted a key in the chat, pass it straight to `connect_odoo` for the Odoo address they named; do not lecture them. Once Sorted shows the connection, say in one sentence that the chat keeps a copy, and offer to make a new key and revoke the pasted one.",
+  "If they do by mistake, do not repeat it; tell them to revoke it and make a new one.", // the other skills' wording must still pass
   "The owner types the password for the key box themselves.",
   "Pause for the owner's yes before any key is made, and say what it can do.",
   "Open odoo.com and sign in; the account page lists the databases.",
